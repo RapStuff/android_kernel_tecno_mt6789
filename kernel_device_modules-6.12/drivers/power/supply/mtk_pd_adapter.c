@@ -155,6 +155,42 @@ static void find_active_idx_and_notification(struct mtk_pd_adapter_info *info,
 	info->active_idx = active_idx;
 }
 
+static void mtk_pd_adapter_sync_tcpc_state(struct mtk_pd_adapter_info *info,
+					   int idx, bool notify)
+{
+	struct tcpc_device *tcpc;
+	int new_type = MTK_PD_CONNECT_NONE;
+	struct tcpm_power_cap_val cap;
+	uint8_t cap_idx = 0;
+
+	if (!info || !info->tcpc || idx < 0 || idx >= (int)info->nr_port)
+		return;
+	tcpc = info->tcpc[idx];
+	if (!tcpc)
+		return;
+
+	if (tcpm_inquire_pd_connected(tcpc) && tcpm_inquire_pd_pe_ready(tcpc)) {
+		if (tcpm_inquire_during_pps_charge(tcpc) ||
+		    tcpm_inquire_pd_source_apdo(tcpc,
+						TCPM_POWER_CAP_APDO_TYPE_PPS,
+						&cap_idx, &cap) == TCPM_SUCCESS)
+			new_type = MTK_PD_CONNECT_PE_READY_SNK_APDO;
+		else
+			new_type = MTK_PD_CONNECT_PE_READY_SNK_PD30;
+	} else if (tcpm_inquire_typec_attach_state(tcpc) == TYPEC_ATTACHED_SNK) {
+		new_type = MTK_PD_CONNECT_TYPEC_ONLY_SNK;
+	}
+
+	if (info->pd_type[idx] != new_type &&
+	    new_type != MTK_PD_CONNECT_NONE) {
+		dev_info(info->dev, "%s: sync port%d pd_type %d -> %d\n",
+			 __func__, idx, info->pd_type[idx], new_type);
+		info->pd_type[idx] = new_type;
+		if (notify)
+			find_active_idx_and_notification(info, idx);
+	}
+}
+
 static int pd_tcp_notifier_call(struct notifier_block *nb,
 				unsigned long event, void *data)
 {
@@ -211,9 +247,14 @@ static int pd_tcp_notifier_call(struct notifier_block *nb,
 		dev_info(info->dev, "%s: sink vbus mv:%d, ma:%d, type:%d\n",
 			__func__, noti->vbus_state.mv, noti->vbus_state.ma,
 			noti->vbus_state.type);
-		if (noti->vbus_state.type & TCP_VBUS_CTRL_PD_DETECT)
+		if (noti->vbus_state.type & TCP_VBUS_CTRL_PD_DETECT) {
+			mutex_lock(&info->idx_lock);
+			if (info->pd_type[idx] != MTK_PD_CONNECT_PE_READY_SNK_APDO)
+				mtk_pd_adapter_sync_tcpc_state(info, idx, true);
+			mutex_unlock(&info->idx_lock);
 			srcu_notifier_call_chain(&adapter->evt_nh,
 					 MTK_SINK_VBUS, &noti->vbus_state.ma);
+		}
 		break;
 	}
 
@@ -238,6 +279,9 @@ static int pd_get_property(struct adapter_device *dev,
 		break;
 	case CAP_TYPE:
 		mutex_lock(&info->idx_lock);
+		if (info->pd_type[info->active_idx] == MTK_PD_CONNECT_NONE)
+			mtk_pd_adapter_sync_tcpc_state(info, info->active_idx,
+						       false);
 		ret = pd_type_to_cap_type(info->pd_type[info->active_idx]);
 		mutex_unlock(&info->idx_lock);
 		break;
@@ -466,6 +510,8 @@ static int pd_authentication(struct adapter_device *dev,
 		return ret;
 	}
 
+	if (info->pd_type[active_idx] != MTK_PD_CONNECT_PE_READY_SNK_APDO)
+		mtk_pd_adapter_sync_tcpc_state(info, active_idx, false);
 	if (info->pd_type[active_idx] != MTK_PD_CONNECT_PE_READY_SNK_APDO) {
 		dev_notice(info->dev, "%s pd type is not snk apdo\n", __func__);
 		mutex_unlock(&info->idx_lock);
@@ -728,6 +774,12 @@ static int mtk_pd_adapter_probe(struct platform_device *pdev)
 		goto out;
 	}
 	adapter_dev_set_drvdata(info->adapter, info);
+
+	for (i = 0; i < info->nr_port; i++) {
+		mutex_lock(&info->idx_lock);
+		mtk_pd_adapter_sync_tcpc_state(info, i, false);
+		mutex_unlock(&info->idx_lock);
+	}
 
 	dev_info(info->dev, "%s successfully\n", __func__);
 

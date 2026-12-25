@@ -3240,8 +3240,13 @@ static void mtk_charger_bind_late_deps(struct mtk_charger *info)
 							    CAP_TYPE);
 			if (cap_type == MTK_PD || cap_type == MTK_PD_APDO) {
 				info->ta_status[PD] = TA_ATTACH;
+				if (cap_type == MTK_PD_APDO) {
+					info->select_adapter = info->adapter_dev[PD];
+					info->ta_capability = APDO_TA;
+				}
 				chr_err("%s: pd_adapter already attached (cap=%d)\n",
 					__func__, cap_type);
+				_wake_up_charger(info);
 			}
 		}
 	}

@@ -860,14 +860,22 @@ static int vidioc_venc_s_ctrl(struct v4l2_ctrl *ctrl)
 		ctx->param_change |= MTK_ENCODE_PARAM_HIGHQUALITY;
 		break;
 	case V4L2_CID_MTK_VIDEO_ENC_RC_MAX_QP:
-		mtk_v4l2_debug(0, "V4L2_CID_MTK_VIDEO_ENC_RC_MAX_QP");
-		p->max_qp = ctrl->val;
-		ctx->param_change |= MTK_ENCODE_PARAM_MAXQP;
+		mtk_v4l2_debug(2, "V4L2_CID_MTK_VIDEO_ENC_RC_MAX_QP val=%d", ctrl->val);
+		if (ctrl->val >= 0 && ctrl->val < 51) {
+			p->max_qp = ctrl->val;
+			ctx->param_change |= MTK_ENCODE_PARAM_MAXQP;
+		} else {
+			p->max_qp = -1;
+		}
 		break;
 	case V4L2_CID_MTK_VIDEO_ENC_RC_MIN_QP:
-		mtk_v4l2_debug(0, "V4L2_CID_MTK_VIDEO_ENC_RC_MIN_QP");
-		p->min_qp = ctrl->val;
-		ctx->param_change |= MTK_ENCODE_PARAM_MINQP;
+		mtk_v4l2_debug(2, "V4L2_CID_MTK_VIDEO_ENC_RC_MIN_QP val=%d", ctrl->val);
+		if (ctrl->val >= 0 && ctrl->val < 51) {
+			p->min_qp = ctrl->val;
+			ctx->param_change |= MTK_ENCODE_PARAM_MINQP;
+		} else {
+			p->min_qp = -1;
+		}
 		break;
 	case V4L2_CID_MTK_VIDEO_ENC_RC_I_P_QP_DELTA:
 		mtk_v4l2_debug(0, "V4L2_CID_MTK_VIDEO_ENC_RC_I_P_QP_DELTA");

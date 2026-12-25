@@ -1055,7 +1055,7 @@ static DEVICE_ATTR_RO(ta_type);
 static ssize_t Pump_Express_show(struct device *dev,
 				 struct device_attribute *attr, char *buf)
 {
-	int ret = 0, i = 0;
+	int i = 0;
 	bool is_ta_detected = false;
 	struct mtk_charger *pinfo = dev->driver_data;
 	struct chg_alg_device *alg = NULL;
@@ -1069,8 +1069,7 @@ static ssize_t Pump_Express_show(struct device *dev,
 		alg = pinfo->alg[i];
 		if (alg == NULL)
 			continue;
-		ret = chg_alg_is_algo_ready(alg);
-		if (ret == ALG_RUNNING) {
+		if (chg_alg_is_algo_running(alg)) {
 			is_ta_detected = true;
 			break;
 		}
@@ -1084,7 +1083,7 @@ static DEVICE_ATTR_RO(Pump_Express);
 static ssize_t Charging_mode_show(struct device *dev,
 				 struct device_attribute *attr, char *buf)
 {
-	int ret = 0, i = 0;
+	int i = 0;
 	char *alg_name = "normal";
 	bool is_ta_detected = false;
 	struct mtk_charger *pinfo = dev->driver_data;
@@ -1099,8 +1098,7 @@ static ssize_t Charging_mode_show(struct device *dev,
 		alg = pinfo->alg[i];
 		if (alg == NULL)
 			continue;
-		ret = chg_alg_is_algo_ready(alg);
-		if (ret == ALG_RUNNING) {
+		if (chg_alg_is_algo_running(alg)) {
 			is_ta_detected = true;
 			break;
 		}
@@ -2305,6 +2303,56 @@ static ssize_t enable_power_path_store(
 }
 static DEVICE_ATTR_RW(enable_power_path);
 
+static ssize_t bypass_charger_show(struct device *dev,
+				   struct device_attribute *attr, char *buf)
+{
+	struct mtk_charger *info = dev->driver_data;
+
+	if (!info)
+		return -EINVAL;
+	return sysfs_emit(buf, "%d\n", info->bypass_charger ? 1 : 0);
+}
+
+static ssize_t bypass_charger_store(struct device *dev,
+				    struct device_attribute *attr,
+				    const char *buf, size_t size)
+{
+	struct mtk_charger *info = dev->driver_data;
+	int val = 0, i;
+
+	if (!info)
+		return -EINVAL;
+	if (kstrtoint(buf, 10, &val) < 0)
+		return -EINVAL;
+
+	val = val ? 1 : 0;
+	if (val) {
+		info->bypass_charger = true;
+		for (i = 0; i < MAX_ALG_NO; i++) {
+			if (info->alg[i])
+				chg_alg_stop_algo(info->alg[i]);
+		}
+		if (info->chg1_dev) {
+			charger_dev_enable_powerpath(info->chg1_dev, true);
+			charger_dev_enable(info->chg1_dev, false);
+		}
+		chr_info("%s: bypass enabled\n", __func__);
+	} else {
+		info->bypass_charger = false;
+		if (info->chg1_dev) {
+			charger_dev_enable_powerpath(info->chg1_dev, true);
+			charger_dev_enable(info->chg1_dev, true);
+		}
+		chr_info("%s: bypass disabled\n", __func__);
+	}
+	_wake_up_charger(info);
+	if (info->psy1)
+		power_supply_changed(info->psy1);
+	return size;
+}
+
+static DEVICE_ATTR_RW(bypass_charger);
+
 int mtk_chg_enable_vbus_ovp(bool enable)
 {
 	static struct mtk_charger *pinfo;
@@ -3476,6 +3524,10 @@ static int mtk_charger_setup_files(struct platform_device *pdev)
 		goto _out;
 
 	ret = device_create_file(&(pdev->dev), &dev_attr_enable_power_path);
+	if (ret)
+		goto _out;
+
+	ret = device_create_file(&(pdev->dev), &dev_attr_bypass_charger);
 	if (ret)
 		goto _out;
 

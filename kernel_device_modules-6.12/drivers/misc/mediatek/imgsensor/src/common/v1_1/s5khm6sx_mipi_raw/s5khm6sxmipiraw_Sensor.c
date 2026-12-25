@@ -2201,19 +2201,57 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		*feature_para_len = 4;
 		break;
 	case SENSOR_FEATURE_GET_PERIOD_BY_SCENARIO:
-		pr_debug("feature_Control SENSOR_FEATURE_GET_PERIOD_BY_SCENARIO Secenario_id = %d\n", *feature_data);
-			switch (*feature_data) {
-			case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
-			*feature_return_para_16++ = imgsensor_info.pre.linelength;//imgsensor.line_length;
-			*feature_return_para_16 = imgsensor_info.pre.framelength;//imgsensor.frame_length;
-			*feature_para_len = 4;
+		switch (*feature_data) {
+		case MSDK_SCENARIO_ID_CAMERA_CAPTURE_JPEG:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.cap.framelength << 16) +
+				imgsensor_info.cap.linelength;
 			break;
-			case MSDK_SCENARIO_ID_CUSTOM5:
-		    *feature_return_para_16++ = imgsensor_info.custom5.linelength;//imgsensor.line_length;
-			*feature_return_para_16 = imgsensor_info.custom5.framelength;//imgsensor.frame_length;
-			*feature_para_len = 4;
+		case MSDK_SCENARIO_ID_VIDEO_PREVIEW:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.normal_video.framelength << 16) +
+				imgsensor_info.normal_video.linelength;
 			break;
-			default:
+		case MSDK_SCENARIO_ID_HIGH_SPEED_VIDEO:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.hs_video.framelength << 16) +
+				imgsensor_info.hs_video.linelength;
+			break;
+		case MSDK_SCENARIO_ID_SLIM_VIDEO:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.slim_video.framelength << 16) +
+				imgsensor_info.slim_video.linelength;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM1:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.custom1.framelength << 16) +
+				imgsensor_info.custom1.linelength;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM2:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.custom2.framelength << 16) +
+				imgsensor_info.custom2.linelength;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.custom3.framelength << 16) +
+				imgsensor_info.custom3.linelength;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM4:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.custom4.framelength << 16) +
+				imgsensor_info.custom4.linelength;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM5:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.custom5.framelength << 16) +
+				imgsensor_info.custom5.linelength;
+			break;
+		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
+		default:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				(imgsensor_info.pre.framelength << 16) +
+				imgsensor_info.pre.linelength;
 			break;
 		}
 		break;
@@ -2222,19 +2260,62 @@ static kal_uint32 feature_control(MSDK_SENSOR_FEATURE_ENUM feature_id,
 		*feature_para_len = 4;
 		break;
 	case SENSOR_FEATURE_GET_PIXEL_CLOCK_FREQ_BY_SCENARIO:
-		pr_debug("feature_Control SENSOR_FEATURE_GET_PIXEL_CLOCK_FREQ_BY_SCENARIO  Secenario_id = %d\n", *feature_data);
-			switch (*feature_data) {
-			case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
-			*feature_return_para_32 = imgsensor_info.pre.pclk;//imgsensor.pclk;
-			*feature_para_len = 4;
+		switch (*feature_data) {
+		case MSDK_SCENARIO_ID_CAMERA_CAPTURE_JPEG:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.cap.pclk;
 			break;
-			case MSDK_SCENARIO_ID_CUSTOM5:
-			*feature_return_para_32 = imgsensor_info.custom5.pclk; //imgsensor.pclk;
-			*feature_para_len = 4;
+		case MSDK_SCENARIO_ID_VIDEO_PREVIEW:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.normal_video.pclk;
 			break;
-			default:
+		case MSDK_SCENARIO_ID_HIGH_SPEED_VIDEO:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.hs_video.pclk;
+			break;
+		case MSDK_SCENARIO_ID_SLIM_VIDEO:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.slim_video.pclk;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM1:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.custom1.pclk;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM2:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.custom2.pclk;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM3:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.custom3.pclk;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM4:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.custom4.pclk;
+			break;
+		case MSDK_SCENARIO_ID_CUSTOM5:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.custom5.pclk;
+			break;
+		case MSDK_SCENARIO_ID_CAMERA_PREVIEW:
+		default:
+			*(MUINT32 *)(uintptr_t)(*(feature_data + 1)) =
+				imgsensor_info.pre.pclk;
 			break;
 		}
+		break;
+	case SENSOR_FEATURE_GET_GAIN_RANGE_BY_SCENARIO:
+		*(feature_data + 1) = BASEGAIN;
+		*(feature_data + 2) = 64 * BASEGAIN;
+		break;
+	case SENSOR_FEATURE_GET_BASE_GAIN_ISO_AND_STEP:
+		*(feature_data + 0) = 100;
+		*(feature_data + 1) = 2;
+		*(feature_data + 2) = 2;
+		break;
+	case SENSOR_FEATURE_GET_MIN_SHUTTER_BY_SCENARIO:
+		*(feature_data + 1) = imgsensor_info.min_shutter;
+		*(feature_data + 2) = 2;
 		break;
 	case SENSOR_FEATURE_SET_ESHUTTER:
 		set_shutter(*feature_data);

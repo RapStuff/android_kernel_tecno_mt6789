@@ -54,30 +54,41 @@ int single_ldo_control(enum IMGSENSOR_HW_PIN pin, int voltage_uv)
 		return en_val;
 	}
 
+	u8 seq_val = 0;
+
 	switch (pin) {
 	case IMGSENSOR_HW_PIN_AVDD:
-	case IMGSENSOR_HW_PIN_AVDD1:
 		reg = EXT_LDO_REG_LDO3;
 		mask = BIT(2);
-		val = (voltage_uv >= 1200000) ? ((voltage_uv - 1200000) / 12500) : 0;
-		break;
-	case IMGSENSOR_HW_PIN_AFVDD:
-		reg = EXT_LDO_REG_LDO4;
-		mask = BIT(3);
+		seq_val = 0x04;
 		val = (voltage_uv >= 1200000) ? ((voltage_uv - 1200000) / 12500) : 0;
 		break;
 	case IMGSENSOR_HW_PIN_DVDD:
-	case IMGSENSOR_HW_PIN_DVDD1:
 		reg = EXT_LDO_REG_LDO1;
 		mask = BIT(0);
+		seq_val = 0x01;
+		val = (voltage_uv >= 600000) ? ((voltage_uv - 600000) / 6000) : 0;
+		break;
+	case IMGSENSOR_HW_PIN_AVDD1:
+		reg = EXT_LDO_REG_LDO4;
+		mask = BIT(3);
+		seq_val = 0x04;
+		val = (voltage_uv >= 1200000) ? ((voltage_uv - 1200000) / 12500) : 0;
+		break;
+	case IMGSENSOR_HW_PIN_DVDD1:
+		reg = EXT_LDO_REG_LDO2;
+		mask = BIT(1);
+		seq_val = 0x02;
 		val = (voltage_uv >= 600000) ? ((voltage_uv - 600000) / 6000) : 0;
 		break;
 	default:
 		mutex_unlock(&ext_ldo_mutex);
-		return -EINVAL;
+		return 0;
 	}
 
 	ret = i2c_smbus_write_byte_data(ext_ldo_i2c_client, reg, val);
+	if (!ret)
+		ret = i2c_smbus_write_byte_data(ext_ldo_i2c_client, 0x02, seq_val);
 	if (!ret)
 		ret = i2c_smbus_write_byte_data(ext_ldo_i2c_client,
 						EXT_LDO_REG_ENABLE,
@@ -107,19 +118,20 @@ int single_ldo_disable(enum IMGSENSOR_HW_PIN pin)
 
 	switch (pin) {
 	case IMGSENSOR_HW_PIN_AVDD:
-	case IMGSENSOR_HW_PIN_AVDD1:
 		mask = BIT(2);
 		break;
-	case IMGSENSOR_HW_PIN_AFVDD:
+	case IMGSENSOR_HW_PIN_DVDD:
+		mask = BIT(0);
+		break;
+	case IMGSENSOR_HW_PIN_AVDD1:
 		mask = BIT(3);
 		break;
-	case IMGSENSOR_HW_PIN_DVDD:
 	case IMGSENSOR_HW_PIN_DVDD1:
-		mask = BIT(0);
+		mask = BIT(1);
 		break;
 	default:
 		mutex_unlock(&ext_ldo_mutex);
-		return -EINVAL;
+		return 0;
 	}
 
 	en_val &= ~mask;

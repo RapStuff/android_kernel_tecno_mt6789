@@ -538,6 +538,17 @@ static int do_algorithm(struct mtk_charger *info)
 	}
 
 	chr_err("%s is_basic:%d\n", __func__, is_basic);
+	if (info->bypass_charger) {
+		for (i = 0; i < MAX_ALG_NO; i++) {
+			if (info->alg[i])
+				chg_alg_stop_algo(info->alg[i]);
+		}
+		charger_dev_enable_powerpath(info->chg1_dev, true);
+		charger_dev_enable(info->chg1_dev, false);
+		charger_dev_kick_wdt(info->chg1_dev);
+		return 0;
+	}
+
 	if (is_basic != true) {
 		is_basic = true;
 		for (i = 0; i < MAX_ALG_NO; i++) {

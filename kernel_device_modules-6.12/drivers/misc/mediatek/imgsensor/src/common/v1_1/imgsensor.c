@@ -918,7 +918,7 @@ MUINT32 Get_Camera_Temperature(
 					(MUINT8 *) temp,
 					(MUINT32 *) &FeatureParaLen);
 
-		PK_INFO("indexDual(%d), temperature(%d)\n", indexDual, *temp);
+		PK_DBG("indexDual(%d), temperature(%d)\n", indexDual, *temp);
 
 		*valid &= ~SENSOR_TEMPERATURE_NOT_POWER_ON;
 

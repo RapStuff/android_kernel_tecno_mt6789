@@ -2765,7 +2765,7 @@ static void __used boot_thermal_release(struct work_struct *work)
 
 	tz = thermal_zone_get_zone_by_name(tm_data.boot.sensor);
 	if(IS_ERR_OR_NULL(tz)) {
-		pr_info("%s: get %s thermal zone error\n", __func__, tm_data.boot.sensor);
+		pr_debug("%s: get %s thermal zone error\n", __func__, tm_data.boot.sensor);
 		mod_timer(&boot_thermal_timer, jiffies + msecs_to_jiffies(BOOT_THERMAL_DURATION));
 		return;
 	}
@@ -2944,7 +2944,7 @@ static void __used kernel_thermal_hint(unsigned int *next_polling_duration)
 	for (i = 0; i < sizeof(vcore_sensor)/sizeof(struct TzInfo); i++) {
 		tz = thermal_zone_get_zone_by_name(vcore_sensor[i].name);
 		if(IS_ERR_OR_NULL(tz)) {
-			pr_info("%s: get %s thermal zone error\n", __func__, vcore_sensor[i].name);
+			pr_debug("%s: get %s thermal zone error\n", __func__, vcore_sensor[i].name);
 			continue;
 		}
 

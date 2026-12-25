@@ -527,7 +527,6 @@ int pe50_hal_is_adapter_ready(struct chg_alg_device *alg)
 	struct power_supply *chg_psy = NULL;
 	struct mtk_charger *info = NULL;
 
-
 	if (alg == NULL) {
 		pr_notice("%s: alg is null\n", __func__);
 		return -EINVAL;
@@ -540,16 +539,33 @@ int pe50_hal_is_adapter_ready(struct chg_alg_device *alg)
 		pr_notice("%s Couldn't get chg_psy\n", __func__);
 	else {
 		info = (struct mtk_charger *)power_supply_get_drvdata(chg_psy);
-		if (info->select_adapter) {
+		if (info && info->select_adapter) {
 			pr_notice("%s ta_cap:%d\n", __func__, info->ta_capability);
 			hal->adapter = info->select_adapter;
 			if (info->ta_capability == APDO_TA ||
-				info->ta_capability == ONLY_APDO_TA)
+			    info->ta_capability == ONLY_APDO_TA)
 				return ALG_READY;
-			else
-				return ALG_TA_NOT_SUPPORT;
 		}
 	}
+	if (hal && hal->adapters) {
+		int i;
+
+		for (i = 0; i < hal->support_ta_cnt; i++) {
+			int cap;
+
+			if (!hal->adapters[i])
+				continue;
+			cap = adapter_dev_get_property(hal->adapters[i], CAP_TYPE);
+			if (cap == MTK_PD_APDO) {
+				pr_notice("%s using adapter %s (APDO)\n",
+					  __func__, hal->support_ta[i]);
+				hal->adapter = hal->adapters[i];
+				return ALG_READY;
+			}
+		}
+	}
+	if (info && info->select_adapter)
+		return ALG_TA_NOT_SUPPORT;
 	return ALG_TA_CHECKING;
 }
 

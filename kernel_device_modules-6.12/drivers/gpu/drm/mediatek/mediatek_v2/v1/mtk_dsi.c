@@ -12738,6 +12738,20 @@ static void mtk_dsi_vdo_timing_change(struct mtk_dsi *dsi,
 			CRTC_MMP_MARK(index, mode_switch, 2, 0);
 			cmdq_pkt_wfe(handle, mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
 			mtk_dsi_stop_vdo_mode(dsi, handle);
+		} else if (dsi && dsi->ext && dsi->ext->params &&
+			   dsi->ext->params->change_fps_by_vfp_send_cmd) {
+			cmdq_pkt_clear_event(handle,
+				mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
+			cmdq_pkt_wfe(handle,
+				mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
+			mtk_dsi_stop_vdo_mode(dsi, handle);
+			if (dsi->data_rate == 0) {
+				dsi->data_rate = mtk_dsi_default_rate(dsi);
+				mtk_mipi_tx_pll_rate_set_adpt(dsi->phy,
+					dsi->data_rate);
+				if (dsi->data_rate)
+					mtk_dsi_phy_timconfig(dsi, handle);
+			}
 		} else {
 			cmdq_pkt_wait_no_clear(handle,
 				mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
@@ -12794,55 +12808,13 @@ static void mtk_dsi_vdo_timing_change(struct mtk_dsi *dsi,
 		if (dsi && dsi->ext && dsi->ext->params &&
 		    dsi->ext->params->change_fps_by_vfp_send_cmd &&
 		    !is_bdg_supported()) {
-			struct mtk_panel_params *params = dsi->ext->params;
-			struct drm_display_mode *old_mode =
-				&(mtk_crtc->avail_modes[src_mode]);
-			unsigned int i;
-
-			for (i = 0; i < MAX_DYN_CMD_NUM; i++) {
-				struct dfps_switch_cmd *dfps_cmd =
-					&params->dyn_fps.dfps_cmd_table[i];
-				struct mipi_dsi_msg msg = {
-					.tx_buf = dfps_cmd->para_list,
-					.tx_len = dfps_cmd->cmd_num,
-				};
-
-				if (dfps_cmd->cmd_num == 0)
-					break;
-				if (dfps_cmd->src_fps != 0 &&
-				    drm_mode_vrefresh(old_mode) != dfps_cmd->src_fps)
-					continue;
-				switch (dfps_cmd->cmd_num) {
-				case 1:
-					msg.type = MIPI_DSI_DCS_SHORT_WRITE;
-					break;
-				case 2:
-					msg.type = MIPI_DSI_DCS_SHORT_WRITE_PARAM;
-					break;
-				default:
-					msg.type = MIPI_DSI_DCS_LONG_WRITE;
-					break;
-				}
-				mtk_dsi_vm_cmdq(dsi, &msg, handle);
-				cmdq_pkt_write(handle, dsi->ddp_comp.cmdq_base,
-					dsi->ddp_comp.regs_pa + DSI_INTSTA,
-					0, VM_CMD_DONE_INT_EN);
-				cmdq_pkt_write(handle, dsi->ddp_comp.cmdq_base,
-					dsi->ddp_comp.regs_pa + DSI_START,
-					0, VM_CMD_START);
-				cmdq_pkt_write(handle, dsi->ddp_comp.cmdq_base,
-					dsi->ddp_comp.regs_pa + DSI_START,
-					VM_CMD_START, VM_CMD_START);
-				mtk_dsi_cmdq_poll(&dsi->ddp_comp, handle,
-					dsi->ddp_comp.regs_pa + DSI_INTSTA,
-					VM_CMD_DONE_INT_EN, VM_CMD_DONE_INT_EN);
-				cmdq_pkt_write(handle, dsi->ddp_comp.cmdq_base,
-					dsi->ddp_comp.regs_pa + DSI_START,
-					0, VM_CMD_START);
-				cmdq_pkt_write(handle, dsi->ddp_comp.cmdq_base,
-					dsi->ddp_comp.regs_pa + DSI_INTSTA,
-					0, VM_CMD_DONE_INT_EN);
-			}
+			mtk_dsi_send_switch_cmd(dsi, handle, mtk_crtc, src_mode,
+						drm_mode_vrefresh(&adjusted_mode));
+			mtk_dsi_start_vdo_mode(comp, handle);
+			cmdq_pkt_clear_event(handle,
+				mtk_crtc->gce_obj.event[EVENT_CMD_EOF]);
+			mtk_disp_mutex_trigger(comp->mtk_crtc->mutex[0], handle);
+			mtk_dsi_trigger(comp, handle);
 		}
 		if (is_bdg_supported()) {
 			mtk_dsi_vfp_porch_setting_6382(dsi, vfp, handle);

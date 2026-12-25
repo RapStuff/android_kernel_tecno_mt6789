@@ -2814,7 +2814,7 @@ static void initialize_tzinfos(void)
 	for (int i = 0; i < TZINFO_NUM; ++i) {
 		tzInfos[i].tz = thermal_zone_get_zone_by_name(tzInfos[i].name);
 		if (IS_ERR_OR_NULL(tzInfos[i].tz))
-			pr_info("Failed to get thermal zone for %s\n", tzInfos[i].name);
+			pr_debug("Failed to get thermal zone for %s\n", tzInfos[i].name);
 	}
 }
 

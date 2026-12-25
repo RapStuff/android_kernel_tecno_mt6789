@@ -3215,6 +3215,73 @@ static char *dump_charger_type(int chg_type, int usb_type)
 	}
 }
 
+int notify_adapter_event(struct notifier_block *notifier,
+			 unsigned long evt, void *val);
+
+static void mtk_charger_bind_late_deps(struct mtk_charger *info)
+{
+	struct chg_alg_device *alg;
+	int i, cap_type;
+
+	for (i = 0; i < MAX_TA_IDX; i++) {
+		if (info->adapter_dev[i])
+			continue;
+		info->adapter_dev[i] = get_adapter_by_name(adapter_type_names[i]);
+		if (!info->adapter_dev[i])
+			continue;
+		info->ta_nb[i].nb.notifier_call = notify_adapter_event;
+		info->ta_nb[i].info = info;
+		register_adapter_device_notifier(info->adapter_dev[i],
+						 &(info->ta_nb[i].nb));
+		chr_err("%s: late bound adapter %s\n", __func__,
+			adapter_type_names[i]);
+		if (i == PD) {
+			cap_type = adapter_dev_get_property(info->adapter_dev[PD],
+							    CAP_TYPE);
+			if (cap_type == MTK_PD || cap_type == MTK_PD_APDO) {
+				info->ta_status[PD] = TA_ATTACH;
+				chr_err("%s: pd_adapter already attached (cap=%d)\n",
+					__func__, cap_type);
+			}
+		}
+	}
+
+	static const struct {
+		int idx;
+		const char *name;
+		const char *fallback;
+		int alg_id;
+	} late_algs[] = {
+		{ 2, "pe5",  NULL,  PE5_ID },
+		{ 3, "pe45", "pe4", PE4_ID },
+		{ 4, "pd",   NULL,  PDC_ID },
+		{ 5, "pe2",  NULL,  PE2_ID },
+		{ 6, "pe",   NULL,  PE_ID  },
+	};
+	int j;
+
+	for (j = 0; j < ARRAY_SIZE(late_algs); j++) {
+		int idx = late_algs[j].idx;
+		const char *bound_name = late_algs[j].name;
+
+		if (info->alg[idx])
+			continue;
+		alg = get_chg_alg_by_name(bound_name);
+		if (!alg && late_algs[j].fallback) {
+			bound_name = late_algs[j].fallback;
+			alg = get_chg_alg_by_name(bound_name);
+		}
+		if (!alg)
+			continue;
+		info->alg[idx] = alg;
+		alg->config = info->config;
+		alg->alg_id = late_algs[j].alg_id;
+		chg_alg_init_algo(alg);
+		register_chg_alg_notifier(alg, &info->chg_alg_nb);
+		chr_err("get %s success (late bind)\n", bound_name);
+	}
+}
+
 static int charger_routine_thread(void *arg)
 {
 	struct mtk_charger *info = arg;
@@ -3283,6 +3350,7 @@ static int charger_routine_thread(void *arg)
 		check_battery_exist(info);
 		check_dynamic_mivr(info);
 		charger_check_status(info);
+		mtk_charger_bind_late_deps(info);
 		mtk_check_ta_status(info);
 		kpoc_power_off_check(info);
 

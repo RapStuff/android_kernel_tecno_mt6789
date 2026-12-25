@@ -61,6 +61,7 @@
 
 
 static DEFINE_SPINLOCK(imgsensor_drv_lock);
+static kal_uint8 hm6_is_a3;
 static void sensor_init(void);
 
 static struct imgsensor_info_struct imgsensor_info = {
@@ -78,7 +79,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		//grabwindow_height should be 16's N times
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.cap = {
 		.pclk = 1640000000, /*//30fps case*/
@@ -91,7 +92,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		/*//grabwindow_height should be 16's N times*/
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.cap1 = {
 		.pclk = 678000000, /*//30fps case*/
@@ -128,7 +129,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		/*//grabwindow_height should be 16's N times*/
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.hs_video = {/*slow motion*/
 		.pclk = 1640000000, /*//30fps case*/
@@ -141,7 +142,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		/*//grabwindow_height should be 16's N times*/
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 1200,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.slim_video = {/*VT Call*/
 		.pclk = 1640000000, /*//30fps case*/
@@ -154,7 +155,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		/*//grabwindow_height should be 16's N times*/
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.custom1 = {
 		.pclk = 1640000000,
@@ -166,7 +167,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.grabwindow_height = 3000,
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.custom2 = {
 		.pclk = 1640000000,
@@ -178,7 +179,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.grabwindow_height = 2160,
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 600,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.custom3 = {
 		.pclk = 1640000000,
@@ -190,7 +191,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.grabwindow_height = 9000,
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 80,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.custom4 = {
 		.pclk = 1640000000,
@@ -202,7 +203,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.grabwindow_height = 3000,
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.custom5 = {
 		.pclk = 1640000000,
@@ -214,7 +215,7 @@ static struct imgsensor_info_struct imgsensor_info = {
 		.grabwindow_height = 3000,
 		.mipi_data_lp2hs_settle_dc = 85,
 		.max_framerate = 300,
-		.mipi_pixel_rate = 953600000,
+		.mipi_pixel_rate = 1492114286,
 	},
 	.margin = 8,		/* sensor framelength & shutter margin */
 	.min_shutter = 10,	/* min shutter */
@@ -257,14 +258,14 @@ static struct imgsensor_info_struct imgsensor_info = {
 	/* sensor_interface_type */
 	.sensor_interface_type = SENSOR_INTERFACE_TYPE_MIPI,
 
-	/* 0,MIPI_OPHY_NCSI2;  1,MIPI_OPHY_CSI2 */
-	.mipi_sensor_type = MIPI_OPHY_NCSI2,
+	/* 0,MIPI_OPHY_NCSI2;  1,MIPI_OPHY_CSI2; 2,MIPI_CPHY */
+	.mipi_sensor_type = MIPI_CPHY,
 
 	/* 0,MIPI_SETTLEDELAY_AUTO; 1,MIPI_SETTLEDELAY_MANNUAL */
-	.mipi_settle_delay_mode = 0,
+	.mipi_settle_delay_mode = 1,
 	.sensor_output_dataformat = SENSOR_OUTPUT_FORMAT_RAW_4CELL_HW_BAYER_Gb,
 	.mclk = 24,	/* mclk value, suggest 24 or 26 for 24Mhz or 26Mhz */
-	.mipi_lane_num = SENSOR_MIPI_4_LANE,
+	.mipi_lane_num = SENSOR_MIPI_3_LANE,
 	.i2c_speed = 1000, /*support 1MHz write*/
 	/* record sensor support all write id addr,
 	 * only supprt 4 must end with 0xff
@@ -803,19 +804,37 @@ static kal_uint16 table_write_cmos_sensor(kal_uint16 *para, kal_uint32 len)
 
 static void sensor_init(void)
 {
+	kal_uint8 rev;
+
 	pr_debug("sensor init S\n");
-	write_cmos_sensor(0xFCFC, 0x4000),
-	write_cmos_sensor(0x0000, 0x01C0),
-	write_cmos_sensor(0x0000, 0x1AD6),
-	write_cmos_sensor(0xFCFC, 0x4000),
-	write_cmos_sensor(0x6010, 0x0001),
+	hm6_is_a3 = 0;
+	write_cmos_sensor(0x6028, 0x4000);
+	rev = read_cmos_sensor_8(0x0002);
+	if (rev == 0xA3)
+		hm6_is_a3 = 1;
+	pr_info("S5KHM6SX rev=0x%02x (is_a3=%u, C-PHY 3-trio)\n", rev, hm6_is_a3);
 
-	mdelay(30);
-	table_write_cmos_sensor(addr_data_pair_init_hm6,
-	sizeof(addr_data_pair_init_hm6) / sizeof(kal_uint16));
-
-	table_write_cmos_sensor(addr_data_pair_fmc_init_hm6,
-	sizeof(addr_data_pair_fmc_init_hm6) / sizeof(kal_uint16));
+	if (hm6_is_a3) {
+		write_cmos_sensor(0xFCFC, 0x4000);
+		write_cmos_sensor(0x0000, 0x01C0);
+		write_cmos_sensor(0x0000, 0x1AD6);
+		write_cmos_sensor(0xFCFC, 0x4000);
+		write_cmos_sensor(0x6010, 0x0001);
+		mdelay(30);
+		table_write_cmos_sensor(addr_data_pair_short_init_hm6,
+			sizeof(addr_data_pair_short_init_hm6) / sizeof(kal_uint16));
+	} else {
+		write_cmos_sensor(0x6028, 0x4000);
+		write_cmos_sensor(0x0000, 0x01C0);
+		write_cmos_sensor(0x0000, 0x1AD6);
+		write_cmos_sensor(0x6028, 0x4000);
+		write_cmos_sensor(0x6010, 0x0001);
+		mdelay(30);
+		table_write_cmos_sensor(addr_data_pair_init_hm6,
+			sizeof(addr_data_pair_init_hm6) / sizeof(kal_uint16));
+		table_write_cmos_sensor(addr_data_pair_fmc_init_hm6,
+			sizeof(addr_data_pair_fmc_init_hm6) / sizeof(kal_uint16));
+	}
 
 	pr_debug("sensor init E\n");
 
@@ -825,13 +844,17 @@ static void sensor_init(void)
 
 static void preview_setting(void)
 {
-	pr_debug("preview setting fmc S\n");
-	table_write_cmos_sensor(addr_data_pair_pre_hm6,
-		sizeof(addr_data_pair_pre_hm6) / sizeof(kal_uint16));
-	table_write_cmos_sensor(addr_data_pair_fmc_pre_hm6,
-		sizeof(addr_data_pair_fmc_pre_hm6) / sizeof(kal_uint16));
-			pr_debug("preview setting fmc E\n");
-
+	pr_debug("preview setting fmc S (is_a3=%u)\n", hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_pre_hm6,
+			sizeof(addr_data_pair_short_pre_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_pre_hm6,
+			sizeof(addr_data_pair_pre_hm6) / sizeof(kal_uint16));
+		table_write_cmos_sensor(addr_data_pair_fmc_mode2_hm6,
+			sizeof(addr_data_pair_fmc_mode2_hm6) / sizeof(kal_uint16));
+	}
+	pr_debug("preview setting fmc E\n");
 }
 
 
@@ -839,126 +862,88 @@ static void preview_setting(void)
 
 static void capture_setting(kal_uint16 currefps)
 {
-	pr_debug("%s() E! currefps:%d\n", __func__, currefps);
-
-/*
- * /  write_cmos_sensor(0x6028, 0x4000);
- *    write_cmos_sensor_8(0x0100, 0x00);
- *    if (currefps == 150){
- *	 Convert from : "Init.txt"
- *	 No setfile ready yet    } else if (currefps == 240){
- *	 Convert from : "Init.txt"
- *
- *
- *	No setfile ready yet    } else {	//30fps
- *	Convert from : "hm6_20M_5184x3880_30fps_MIPI1680mbps.sset"
- *
- *
- *	$MV1[MCLK:24,Width:5184,Height:3880,Format:MIPI_RAW10,mipi_lane:4
- *         ,mipi_datarate:1680,pvi_pclk_inverse:0]
- *	 ExtClk :	24	MHz
- *	 Vt_pix_clk :	678.4	MHz
- *	 MIPI_output_speed :	1680	Mbps/lane
- *	 Crop_Width :	5184	px
- *	 Crop_Height :	3880	px
- *	 Output_Width :	5184	px
- *	 Output_Height :	3880	px
- *	 Frame rate :	30.01	fps
- *	 Output format :	Raw10
- *	 H-size :	5640	px
- *	 H-blank :	456	px
- *	 V-size :	4008	line
- *	 V-blank :	128	line
- *	 Lane :	4	lane
- *	 First Pixel :	Gr	First
- */
-	table_write_cmos_sensor(addr_data_pair_cap_hm6,
+	pr_debug("%s() E! currefps:%d is_a3:%u\n", __func__, currefps, hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_cap_hm6,
+			sizeof(addr_data_pair_short_cap_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_cap_hm6,
 			sizeof(addr_data_pair_cap_hm6) / sizeof(kal_uint16));
-
-
+		table_write_cmos_sensor(addr_data_pair_fmc_mode2_hm6,
+			sizeof(addr_data_pair_fmc_mode2_hm6) / sizeof(kal_uint16));
+	}
 }
 
 
 static void normal_video_setting(kal_uint16 currefps)
 {
-	pr_debug("%s() E! currefps:%d\n", __func__, currefps);
-
-
-	/*Convert from : "hm6_20M_5184x3880_30fps_MIPI1680mbps.sset"*/
-
-
-
-	/*//$MV1[MCLK:24,Width:5184,Height:3880,
-	 *Format:MIPI_RAW10,mipi_lane:4,mipi_datarate:1680,pvi_pclk_inverse:0]
-	 */
-	/*
-	 * ExtClk :	24	MHz
-	 * Vt_pix_clk :	678.4	MHz
-	 * MIPI_output_speed :	1680	Mbps/lane
-	 * Crop_Width :	5184	px
-	 * Crop_Height :	3880	px
-	 * Output_Width :	5184	px
-	 * Output_Height :	3880	px
-	 * Frame rate :	30.01	fps
-	 * Output format :	Raw10
-	 * H-size :	5640	px
-	 * H-blank :	456	px
-	 * V-size :	4008	line
-	 * V-blank :	128	line
-	 * Lane :	4	lane
-	 * First Pixel :	Gr	First
-	 */
-
-	table_write_cmos_sensor(addr_data_pair_video_hm6,
-		sizeof(addr_data_pair_video_hm6) / sizeof(kal_uint16));
-
+	pr_debug("%s() E! currefps:%d is_a3:%u\n", __func__, currefps, hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(hm6_16_9_vr_setting_array,
+			sizeof(hm6_16_9_vr_setting_array) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_video_hm6,
+			sizeof(addr_data_pair_video_hm6) / sizeof(kal_uint16));
+	}
 }
 static void hs_video_setting(void)
 {
-	pr_debug("%s() E\n", __func__);
-
-
-	/*//VGA 120fps*/
-
-	/*// Convert from : "Init.txt"*/
-	/*check_streamoff();*/
-	table_write_cmos_sensor(addr_data_pair_hs_hm6,
+	pr_debug("%s() E is_a3:%u\n", __func__, hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_hs_hm6,
+			sizeof(addr_data_pair_short_hs_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_hs_hm6,
 			sizeof(addr_data_pair_hs_hm6) / sizeof(kal_uint16));
-
-
+	}
 }
 
 
 static void slim_video_setting(void)
 {
-	pr_debug("%s() E\n", __func__);
-	/* 1080p 60fps */
-
-	/* Convert from : "Init.txt"*/
-
-	table_write_cmos_sensor(addr_data_pair_slim_hm6,
-		sizeof(addr_data_pair_slim_hm6) / sizeof(kal_uint16));
-
+	pr_debug("%s() E is_a3:%u\n", __func__, hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_slim_hm6,
+			sizeof(addr_data_pair_short_slim_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_slim_hm6,
+			sizeof(addr_data_pair_slim_hm6) / sizeof(kal_uint16));
+	}
 }
 static void custom1_setting(void)
 {
-	LOG_INF("E\n");
-	table_write_cmos_sensor(addr_data_pair_cus1_hm6,
-		sizeof(addr_data_pair_cus1_hm6) / sizeof(kal_uint16));
+	LOG_INF("E is_a3:%u\n", hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_cus1_hm6,
+			sizeof(addr_data_pair_short_cus1_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_cus1_hm6,
+			sizeof(addr_data_pair_cus1_hm6) / sizeof(kal_uint16));
+	}
 }
 
 static void custom2_setting(void)
 {
-	LOG_INF("E\n");
-	table_write_cmos_sensor(addr_data_pair_cus2_hm6,
-		sizeof(addr_data_pair_cus2_hm6) / sizeof(kal_uint16));
+	LOG_INF("E is_a3:%u\n", hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_cus2_hm6,
+			sizeof(addr_data_pair_short_cus2_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_cus2_hm6,
+			sizeof(addr_data_pair_cus2_hm6) / sizeof(kal_uint16));
+	}
 }
 
 static void custom3_setting(void)
 {
-	LOG_INF("E\n");
-	table_write_cmos_sensor(addr_data_pair_cus3_hm6,
-		sizeof(addr_data_pair_cus3_hm6) / sizeof(kal_uint16));
+	LOG_INF("E is_a3:%u\n", hm6_is_a3);
+	if (hm6_is_a3) {
+		table_write_cmos_sensor(addr_data_pair_short_cus3_hm6,
+			sizeof(addr_data_pair_short_cus3_hm6) / sizeof(kal_uint16));
+	} else {
+		table_write_cmos_sensor(addr_data_pair_cus3_hm6,
+			sizeof(addr_data_pair_cus3_hm6) / sizeof(kal_uint16));
+	}
 }
 #define FOUR_CELL_SIZE 3072/*size = 3072 = 0xc00*/
 static int Is_Read_4Cell;

@@ -345,7 +345,7 @@ common_kernel(
     visibility = ["//visibility:public"],
 )
 
-# itel RS4 mtk612 shim: 6.12.119 replaced kernel_aarch64_debug with a fail_rule; mgk "ack" mode
+# MediaTek MT6789 GKI 6.12 shim: 6.12.119 replaced kernel_aarch64_debug with a fail_rule; mgk "ack" mode
 # uses it as base_kernel. The trimmed kernel_aarch64 is what the device kernel is.
 alias(
     name = "kernel_aarch64_debug",

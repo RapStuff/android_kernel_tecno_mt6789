@@ -8,9 +8,9 @@ source for the **TECNO Spark 20 Pro+ (`KJ7` / MediaTek Helio G99 Ultimate
   source tree.
 - **Legacy branch (`5.10`):** Preserved untouched for Linux 5.10 ROM builds.
 
-Out-of-tree MediaTek 6.12 and KJ7 board kernel modules (`kernel_device_modules-6.12/`,
-`vendor/mediatek/kernel_modules/`, `build/bazel_mgk_rules/`, panel/touch/NFC/flashlight
-drivers) are maintained separately in
+Out-of-tree MediaTek 6.12 device modules (`vendor/mediatek/kernel_modules/`,
+`build/bazel_mgk_rules/`, and panel/touch/NFC/flashlight/ultrasound drivers)
+are maintained separately at the root of
 [`RapStuff/device_tecno_kj7-kernel-modules-6.12`](https://github.com/RapStuff/device_tecno_kj7-kernel-modules-6.12)
 (`lineage-24.0-6.12`) so this repository remains a clean, pure GKI 6.12 tree.
 

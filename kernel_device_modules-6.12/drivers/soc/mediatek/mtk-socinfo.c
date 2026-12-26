@@ -9,15 +9,24 @@
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
 #include <linux/printk.h>
+#include <linux/seq_file.h>
 #include <linux/slab.h>
 #include <linux/sys_soc.h>
+#include <trace/hooks/cpuinfo.h>
 
 static struct soc_device *soc_dev;
 static struct soc_device_attribute *attrs;
 
+static void mtk_socinfo_cpuinfo_show(void *data, struct seq_file *m)
+{
+	if (attrs && attrs->soc_id)
+		seq_printf(m, "Hardware\t: %s\n", attrs->soc_id);
+}
+
 static int __init mediatek_socinfo_init(void)
 {
 	struct device_node *np;
+	int ret;
 
 	attrs = kzalloc(sizeof(*attrs), GFP_KERNEL);
 	if (!attrs)
@@ -37,19 +46,15 @@ static int __init mediatek_socinfo_init(void)
 		return PTR_ERR(soc_dev);
 	}
 
+	ret = register_trace_android_rvh_cpuinfo_c_show(mtk_socinfo_cpuinfo_show, NULL);
+	if (ret)
+		pr_warn("mtk-socinfo: failed to register cpuinfo hook: %d\n", ret);
+
 	pr_info("%s SoC detected.\n", attrs->soc_id);
 
 	return 0;
 }
 module_init(mediatek_socinfo_init);
-
-static void __exit mediatek_socinfo_exit(void)
-{
-	if (soc_dev)
-		soc_device_unregister(soc_dev);
-	kfree(attrs);
-}
-module_exit(mediatek_socinfo_exit);
 
 MODULE_DESCRIPTION("MediaTek SoC Info Sysfs Interface");
 MODULE_LICENSE("GPL v2");

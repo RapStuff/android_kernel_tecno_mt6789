@@ -373,9 +373,7 @@ struct tcp_sock {
 	u8	compressed_ack;
 	u8	dup_ack_counter:2,
 		tlp_retrans:1,	/* TLP is a retransmission */
-		fast_ack_mode:2, /* which fast ack mode ? */
-		tlp_orig_data_app_limited:1, /* app-limited before TLP rtx? */
-		unused:2;
+		unused:5;
 	u8	thin_lto    : 1,/* Use linear timeouts for thin streams */
 		fastopen_connect:1, /* FASTOPEN_CONNECT sockopt */
 		fastopen_no_cookie:1, /* Allow send/recv SYN+data without a cookie */
@@ -510,7 +508,6 @@ struct tcp_sock {
 
 	ANDROID_KABI_RESERVE(1);
 	ANDROID_OEM_DATA(1);
-	u64	bbr_ext[5];
 };
 
 

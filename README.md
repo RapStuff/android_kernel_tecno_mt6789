@@ -31,7 +31,7 @@ drivers) are maintained separately in
   - **ADIOS** I/O scheduler (`CONFIG_MQ_IOSCHED_ADIOS=y`; default stays
     `mq-deadline`).
   - **Kcompressd** (`CONFIG_KCOMPRESSD=y`).
-  - **BBRv3** TCP congestion control (`CONFIG_DEFAULT_BBR=y`), default qdisc
+  - **BBR** TCP congestion control (`CONFIG_DEFAULT_BBR=y`), default qdisc
     `fq`, `CAKE`, and TTL/HL netfilter targets.
   - **FunctionFS** (`f_fs.c`) spinlock backport for reliable USB/ADB
     reconnection after link resets.
